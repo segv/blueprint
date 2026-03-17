@@ -2,8 +2,9 @@
  * (c) Copyright 2025 Palantir Technologies Inc. All rights reserved.
  */
 
-import type { PositioningStrategy } from "@popperjs/core";
 import type * as React from "react";
+
+type PositioningStrategy = "absolute" | "fixed";
 
 import type { DefaultPopoverTargetHTMLProps, PopoverSharedProps } from "./popoverSharedProps";
 import type { PopupKind } from "./popupKind";

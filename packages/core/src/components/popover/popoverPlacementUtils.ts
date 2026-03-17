@@ -14,7 +14,7 @@
  * limitations under the License.
  */
 
-import type { Placement } from "@popperjs/core";
+import type { Placement } from "./popoverSharedProps";
 
 import { PopoverPosition } from "./popoverPosition";
 

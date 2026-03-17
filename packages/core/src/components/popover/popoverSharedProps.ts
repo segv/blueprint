@@ -14,33 +14,79 @@
  * limitations under the License.
  */
 
-import type { Boundary, Modifier, Placement, RootBoundary, StrictModifiers } from "@popperjs/core";
-import type { StrictModifier } from "react-popper";
-
 import type { Props } from "../../common";
 import type { OverlayableProps } from "../overlay/overlayProps";
 
 import type { PopoverPosition } from "./popoverPosition";
 
-export type { Boundary as PopperBoundary, Placement };
-// copied from @popperjs/core, where it is not exported as public
-export type StrictModifierNames = NonNullable<StrictModifiers["name"]>;
+// These types were previously imported from @popperjs/core but are now defined locally
+// to remove the dependency and enable React 19 support.
+export type Placement =
+    | "auto"
+    | "auto-start"
+    | "auto-end"
+    | "top"
+    | "top-start"
+    | "top-end"
+    | "bottom"
+    | "bottom-start"
+    | "bottom-end"
+    | "right"
+    | "right-start"
+    | "right-end"
+    | "left"
+    | "left-start"
+    | "left-end";
+
+export type Boundary = Element | Element[] | "clippingParents";
+export type PopperBoundary = Boundary;
+export type RootBoundary = "viewport" | "document";
+
+export type StrictModifierNames =
+    | "arrow"
+    | "computeStyles"
+    | "eventListeners"
+    | "flip"
+    | "hide"
+    | "offset"
+    | "popperOffsets"
+    | "preventOverflow"
+    | "applyStyles";
 
 /**
  * Configuration object for customizing popper.js v2 modifiers in Popover and Tooltip.
  *
  * @see https://popper.js.org/docs/v2/modifiers/
+ * @deprecated Migrate to `PopoverNext` and use the `middleware` prop instead.
  */
 export type PopperModifierOverrides = Partial<{
-    [M in StrictModifierNames]: Partial<Omit<StrictModifier<M>, "name">>;
+    [M in StrictModifierNames]: {
+        enabled?: boolean;
+        phase?: string;
+        requires?: string[];
+        fn?: (args: any) => any;
+        effect?: (args: any) => (() => void) | void;
+        options?: Record<string, any>;
+        data?: Record<string, any>;
+    };
 }>;
 
 /**
  * Custom popper.js v2 modifier for Popover and Tooltip.
  *
  * @see https://popper.js.org/docs/v2/modifiers/#custom-modifiers
+ * @deprecated Migrate to `PopoverNext` and use the `middleware` prop instead.
  */
-export type PopperCustomModifier = Partial<Modifier<any, object>>;
+export type PopperCustomModifier = {
+    name?: string;
+    enabled?: boolean;
+    phase?: string;
+    requires?: string[];
+    fn?: (args: any) => any;
+    effect?: (args: any) => (() => void) | void;
+    options?: Record<string, any>;
+    data?: Record<string, any>;
+};
 
 /**
  * Default props interface for the Popover target element.

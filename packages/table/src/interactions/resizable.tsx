@@ -115,7 +115,7 @@ export class Resizable extends AbstractPureComponent<ResizableProps, ResizeableS
     }
 
     public render() {
-        const child = Children.only(this.props.children) as React.ReactElement;
+        const child = Children.only(this.props.children) as React.ReactElement<any>;
         const style = { ...child.props.style, ...this.getStyle() };
 
         if (this.props.isResizable === false) {

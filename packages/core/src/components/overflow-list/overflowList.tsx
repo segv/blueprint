@@ -232,7 +232,7 @@ export class OverflowList<T> extends Component<OverflowListProps<T>, OverflowLis
             collapseFrom === Boundary.START ? overflow : null,
             this.state.visible.map(visibleItemRenderer),
             collapseFrom === Boundary.END ? overflow : null,
-            <div className={Classes.OVERFLOW_LIST_SPACER} ref={ref => (this.spacer = ref)} />,
+            <div className={Classes.OVERFLOW_LIST_SPACER} ref={ref => { this.spacer = ref; }} />,
         );
 
         if (navigable) {

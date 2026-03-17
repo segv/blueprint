@@ -11,14 +11,16 @@ import { Children, cloneElement, forwardRef, isValidElement } from "react";
 export const Slot = forwardRef<HTMLElement, React.HTMLAttributes<HTMLElement> & { children?: React.ReactNode }>(
     function Slot({ children, ...props }, ref) {
         if (isValidElement(children)) {
-            return cloneElement(children, {
+            const childProps = children.props as Record<string, any>;
+            const typedChildren = children as React.ReactElement<Record<string, any>>;
+            return cloneElement(typedChildren, {
                 ...props,
-                ...children.props,
-                className: classNames(props.className, children.props.className),
+                ...childProps,
+                className: classNames(props.className, childProps.className),
                 ref,
                 style: {
                     ...props.style,
-                    ...children.props.style,
+                    ...childProps.style,
                 },
             });
         }

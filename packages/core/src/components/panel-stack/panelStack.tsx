@@ -83,7 +83,7 @@ interface PanelStackComponent {
 }
 
 interface PanelNodeEntry {
-    ref: React.RefObject<HTMLDivElement>;
+    ref: React.RefObject<HTMLDivElement | null>;
     onExited: () => void;
 }
 

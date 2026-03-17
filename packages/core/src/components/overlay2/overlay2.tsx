@@ -60,7 +60,7 @@ export interface Overlay2Props extends OverlayProps, React.RefAttributes<Overlay
      *
      * Mutually exclusive with the `childRefs` prop. This prop is a shorthand for `childRefs={{ [key: string]: ref }}`.
      */
-    childRef?: React.RefObject<HTMLElement>;
+    childRef?: React.RefObject<HTMLElement | null>;
 
     /**
      * If you provide a _multiple child elements_ to Overlay2, you must enumerate and generate a
@@ -70,7 +70,7 @@ export interface Overlay2Props extends OverlayProps, React.RefAttributes<Overlay
      * Mutually exclusive with the `childRef` prop. If you only provide a single child element, consider using
      * `childRef` instead.
      */
-    childRefs?: Record<string, React.RefObject<HTMLElement>>;
+    childRefs?: Record<string, React.RefObject<HTMLElement | null>>;
 }
 
 /**
@@ -462,10 +462,10 @@ export const Overlay2 = forwardRef<OverlayInstance, Overlay2Props>((props, forwa
 
             // decorate the child with a few injected props
             const userChildRef = getUserChildRef(child);
-            const childProps = isReactElement(child) ? child.props : {};
+            const childProps = isReactElement(child) ? (child.props as Record<string, unknown>) : {};
             // if the child is a string, number, or fragment, it will be wrapped in a <span> element
             const decoratedChild = ensureElement(child, "span", {
-                className: classNames(childProps.className, Classes.OVERLAY_CONTENT),
+                className: classNames((childProps as Record<string, unknown>).className as string, Classes.OVERLAY_CONTENT),
                 // IMPORTANT: only inject our ref if the user didn't specify childRef or childRefs already. Otherwise,
                 // we risk clobbering the user's ref (which we cannot inspect here while cloning/decorating the child).
                 ref: userChildRef === undefined ? localChildRef : undefined,
@@ -751,7 +751,7 @@ function useOverlay2ID(): string {
 // we are using the `nodeRef` prop, so we must inject it dynamically.
 function getLifecycleCallbackWithChildRef(
     callback: ((node: HTMLElement) => void) | undefined,
-    childRef: React.RefObject<HTMLElement> | undefined,
+    childRef: React.RefObject<HTMLElement | null> | undefined,
 ) {
     return () => {
         if (childRef?.current != null) {

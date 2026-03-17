@@ -42,7 +42,7 @@ export function useAsyncControllableValue<E extends HTMLInputElement | HTMLTextA
     // Whether there is a pending update we are expecting from a parent component.
     const [hasPendingUpdate, setHasPendingUpdate] = useState(false);
 
-    const cancelPendingCompositionEnd = useRef<() => void>();
+    const cancelPendingCompositionEnd = useRef<(() => void) | undefined>(undefined);
 
     const handleCompositionStart: React.CompositionEventHandler<E> = useCallback(
         event => {

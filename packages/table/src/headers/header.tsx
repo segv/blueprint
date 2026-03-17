@@ -258,9 +258,9 @@ const SHALLOW_COMPARE_PROP_KEYS_DENYLIST: Array<keyof InternalHeaderProps> = ["f
 export class Header extends Component<InternalHeaderProps, HeaderState> {
     protected activationIndex: number | null = null;
 
-    private cellRefs: Map<number, React.RefObject<HTMLElement>> = new Map();
+    private cellRefs: Map<number, React.RefObject<HTMLElement | null>> = new Map();
 
-    private reorderHandleRefs: Map<number, React.RefObject<HTMLDivElement>> = new Map();
+    private reorderHandleRefs: Map<number, React.RefObject<HTMLDivElement | null>> = new Map();
 
     public constructor(props: InternalHeaderProps) {
         super(props);
@@ -455,7 +455,7 @@ export class Header extends Component<InternalHeaderProps, HeaderState> {
         index: number,
         children: React.JSX.Element,
         disabled: boolean | ((event: MouseEvent) => boolean),
-        targetRef: React.RefObject<HTMLElement>,
+        targetRef: React.RefObject<HTMLElement | null>,
     ) {
         return (
             <DragReorderable
@@ -534,7 +534,7 @@ export class Header extends Component<InternalHeaderProps, HeaderState> {
     };
 }
 
-function getOrCreateRef<T>(refMap: Map<number, React.RefObject<T>>, index: number): React.RefObject<T> {
+function getOrCreateRef<T>(refMap: Map<number, React.RefObject<T | null>>, index: number): React.RefObject<T | null> {
     if (refMap.has(index)) {
         return refMap.get(index)!;
     } else {

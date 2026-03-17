@@ -31,7 +31,7 @@ import type { ToastProps } from "./toastProps";
 
 export interface OverlayToasterState {
     toasts: ToastOptions[];
-    toastRefs: Record<string, React.RefObject<HTMLElement>>;
+    toastRefs: Record<string, React.RefObject<HTMLElement | null>>;
 }
 
 export interface OverlayToasterCreateOptions {
@@ -150,7 +150,7 @@ export class OverlayToaster extends AbstractPureComponent<OverlayToasterProps, O
     // auto-incrementing identifier for un-keyed toasts
     private toastId = 0;
 
-    private toastRefs: Record<string, React.RefObject<HTMLElement>> = {};
+    private toastRefs: Record<string, React.RefObject<HTMLElement | null>> = {};
 
     /** Compute a new collection of toast refs (usually after updating toasts) */
     private getToastRefs = (toasts: ToastOptions[]) => {

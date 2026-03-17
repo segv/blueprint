@@ -14,17 +14,22 @@
  * limitations under the License.
  */
 
-import type { State as PopperState } from "@popperjs/core";
-import classNames from "classnames";
-import { Children, cloneElement, createElement, createRef } from "react";
 import {
-    Manager,
-    type Modifier,
-    Popper,
-    type PopperChildrenProps,
-    Reference,
-    type ReferenceChildrenProps,
-} from "react-popper";
+    arrow as arrowMiddleware,
+    autoPlacement,
+    autoUpdate,
+    flip,
+    hide,
+    type Middleware,
+    type MiddlewareData,
+    offset,
+    type Placement as FloatingPlacement,
+    shift,
+    size,
+    useFloating,
+} from "@floating-ui/react";
+import classNames from "classnames";
+import { Children, cloneElement, createElement, createRef, useRef } from "react";
 
 import {
     AbstractPureComponent,
@@ -39,7 +44,6 @@ import * as Errors from "../../common/errors";
 import { Overlay2 } from "../overlay2/overlay2";
 import { ResizeSensor } from "../resize-sensor/resizeSensor";
 
-import { matchReferenceWidthModifier } from "./customModifiers";
 import { POPOVER_ARROW_SVG_SIZE, PopoverArrow } from "./popoverArrow";
 import { positionToPlacement } from "./popoverPlacementUtils";
 import { PopoverInteractionKind, type PopoverProps } from "./popoverProps";
@@ -49,6 +53,60 @@ import type {
     PopoverHoverTargetHandlers,
 } from "./popoverSharedProps";
 import { getBasePlacement, getTransformOrigin } from "./popperUtils";
+
+/** Data passed from the PopoverFloating bridge component to the Popover class component. */
+interface PopoverFloatingData {
+    referenceRef: (el: Element | null) => void;
+    floatingRef: (el: HTMLElement | null) => void;
+    floatingStyles: React.CSSProperties;
+    placement: FloatingPlacement;
+    middlewareData: MiddlewareData;
+    update: () => void;
+    arrowRef: React.RefObject<HTMLDivElement | null>;
+}
+
+interface PopoverFloatingProps {
+    children: (data: PopoverFloatingData) => React.ReactNode;
+    arrowEnabled: boolean;
+    middleware: Middleware[];
+    placement?: FloatingPlacement;
+    strategy: "absolute" | "fixed";
+}
+
+/**
+ * Thin functional wrapper that uses floating-ui's useFloating hook
+ * to provide positioning data to the Popover class component.
+ */
+function PopoverFloating({ children, arrowEnabled, middleware, placement, strategy }: PopoverFloatingProps) {
+    const arrowRef = useRef<HTMLDivElement>(null);
+
+    const fullMiddleware: Middleware[] = [...middleware];
+    if (arrowEnabled) {
+        fullMiddleware.push(arrowMiddleware({ element: arrowRef }));
+    }
+    fullMiddleware.push(hide());
+
+    const { refs, floatingStyles, placement: resolvedPlacement, middlewareData, update } = useFloating({
+        placement,
+        strategy,
+        middleware: fullMiddleware,
+        whileElementsMounted: autoUpdate,
+    });
+
+    return (
+        <>
+            {children({
+                referenceRef: refs.setReference,
+                floatingRef: refs.setFloating,
+                floatingStyles,
+                placement: resolvedPlacement,
+                middlewareData,
+                update,
+                arrowRef,
+            })}
+        </>
+    );
+}
 
 export interface PopoverState {
     hasDarkParent: boolean;
@@ -137,8 +195,8 @@ export class Popover<
     // element on the same page.
     private lostFocusOnSamePage = true;
 
-    // Reference to the Poppper.scheduleUpdate() function, this changes every time the popper is mounted
-    private popperScheduleUpdate?: () => Promise<Partial<PopperState> | null>;
+    // Reference to the floating-ui update function, refreshed on each render
+    private floatingUpdate?: () => void;
 
     private isControlled = () => this.props.isOpen !== undefined;
 
@@ -168,7 +226,7 @@ export class Popover<
     }
 
     public render() {
-        const { disabled, placement, position = "auto", positioningStrategy } = this.props;
+        const { disabled } = this.props;
         const { isOpen } = this.state;
 
         if (this.getIsContentEmpty()) {
@@ -178,23 +236,26 @@ export class Popover<
                 console.warn(Errors.POPOVER_WARN_EMPTY_CONTENT);
             }
             // just render the target without a content overlay if there is no content to display
-            return this.renderTarget({ ref: noop });
+            return this.renderTarget();
         }
 
-        // Important: do not use <Reference innerRef> since it has a bug when used in React 18 strict mode
-        // see https://github.com/floating-ui/react-popper/pull/459
         return (
-            <Manager>
-                <Reference>{this.renderTarget}</Reference>
-                <Popper
-                    innerRef={this.popoverRef}
-                    placement={placement ?? positionToPlacement(position)}
-                    strategy={positioningStrategy}
-                    modifiers={this.getPopperModifiers()}
-                >
-                    {this.renderPopover}
-                </Popper>
-            </Manager>
+            <PopoverFloating
+                arrowEnabled={this.isArrowEnabled()}
+                middleware={this.getFloatingMiddleware()}
+                placement={this.getFloatingPlacement()}
+                strategy={this.props.positioningStrategy ?? "absolute"}
+            >
+                {floatingData => {
+                    this.floatingUpdate = floatingData.update;
+                    return (
+                        <>
+                            {this.renderTarget(floatingData)}
+                            {this.renderPopover(floatingData)}
+                        </>
+                    );
+                }}
+            </PopoverFloating>
         );
     }
 
@@ -259,9 +320,9 @@ export class Popover<
      * without changing its _size_ (since `Popover` already repositions when it
      * detects a resize).
      */
-    public reposition = () => this.popperScheduleUpdate?.();
+    public reposition = () => this.floatingUpdate?.();
 
-    private renderTarget = ({ ref: popperChildRef }: ReferenceChildrenProps) => {
+    private renderTarget = (floatingData?: PopoverFloatingData) => {
         const { children, className, disabled, fill, openOnTargetFocus, renderTarget } = this.props;
         const { isOpen } = this.state;
         const isControlled = this.isControlled();
@@ -272,9 +333,9 @@ export class Popover<
             targetTagName = "div";
         }
 
-        // N.B. react-popper has a wide type for this ref, but we can narrow it based on the source,
-        // see https://github.com/floating-ui/react-popper/blob/beac280d61082852c4efc302be902911ce2d424c/src/Reference.js#L17
-        const ref = mergeRefs(popperChildRef as React.RefCallback<HTMLElement>, this.targetRef);
+        const ref = floatingData
+            ? mergeRefs(floatingData.referenceRef as React.RefCallback<HTMLElement>, this.targetRef)
+            : this.targetRef;
 
         const targetEventHandlers: PopoverHoverTargetHandlers<T> | PopoverClickTargetHandlers<T> =
             isHoverInteractionKind
@@ -343,12 +404,13 @@ export class Popover<
                 return null;
             }
 
-            const clonedTarget: React.JSX.Element = cloneElement(childTarget, {
+            const childTargetProps_: Record<string, unknown> = childTarget.props as Record<string, unknown>;
+            const clonedTarget: React.JSX.Element = cloneElement(childTarget as React.ReactElement<Record<string, unknown>>, {
                 ...childTargetProps,
-                className: classNames(childTarget.props.className, targetModifierClasses),
+                className: classNames(childTargetProps_.className as string, targetModifierClasses),
                 // force disable single Tooltip child when popover is open
-                disabled: isOpen && isElementTooltip(childTarget) ? true : childTarget.props.disabled,
-                tabIndex: childTarget.props.tabIndex ?? targetTabIndex,
+                disabled: isOpen && isElementTooltip(childTarget) ? true : childTargetProps_.disabled,
+                tabIndex: childTargetProps_.tabIndex ?? targetTabIndex,
             });
             const wrappedTarget = createElement(
                 targetTagName!,
@@ -370,19 +432,27 @@ export class Popover<
         );
     };
 
-    private renderPopover = (popperProps: PopperChildrenProps) => {
+    private renderPopover = (floatingData: PopoverFloatingData) => {
         const { autoFocus, enforceFocus, backdropProps, canEscapeKeyClose, hasBackdrop, interactionKind, usePortal } =
             this.props;
         const { isClosingViaEscapeKeypress, isOpen } = this.state;
 
+        const arrowStyles: React.CSSProperties = {
+            left: floatingData.middlewareData.arrow?.x,
+            position: "absolute" as const,
+            top: floatingData.middlewareData.arrow?.y,
+        };
+
         // compute an appropriate transform origin so the scale animation points towards target
         const transformOrigin = getTransformOrigin(
-            popperProps.placement,
-            this.isArrowEnabled() ? (popperProps.arrowProps.style as any) : undefined,
+            floatingData.placement,
+            this.isArrowEnabled()
+                ? {
+                      left: cssPropertyToString(arrowStyles.left),
+                      top: cssPropertyToString(arrowStyles.top),
+                  }
+                : undefined,
         );
-
-        // need to update our reference to this function on every render as it will change.
-        this.popperScheduleUpdate = popperProps.update;
 
         const popoverHandlers: HTMLDivProps = {
             // always check popover clicks for dismiss class
@@ -398,7 +468,10 @@ export class Popover<
             popoverHandlers.onMouseLeave = this.handleMouseLeave;
         }
 
-        const basePlacement = getBasePlacement(popperProps.placement);
+        const isReferenceHidden = floatingData.middlewareData.hide?.referenceHidden === true;
+        const hasPopperEscaped = floatingData.middlewareData.hide?.escaped === true;
+
+        const basePlacement = getBasePlacement(floatingData.placement);
         const popoverClasses = classNames(
             Classes.POPOVER,
             {
@@ -406,8 +479,8 @@ export class Popover<
                 [Classes.MINIMAL]: this.props.minimal,
                 [Classes.POPOVER_CAPTURING_DISMISS]: this.props.captureDismiss,
                 [Classes.POPOVER_MATCH_TARGET_WIDTH]: this.props.matchTargetWidth,
-                [Classes.POPOVER_REFERENCE_HIDDEN]: popperProps.isReferenceHidden === true,
-                [Classes.POPOVER_POPPER_ESCAPED]: popperProps.hasPopperEscaped === true,
+                [Classes.POPOVER_REFERENCE_HIDDEN]: isReferenceHidden,
+                [Classes.POPOVER_POPPER_ESCAPED]: hasPopperEscaped,
             },
             `${Classes.POPOVER_CONTENT_PLACEMENT}-${basePlacement}`,
             this.props.popoverClassName,
@@ -450,23 +523,24 @@ export class Popover<
             >
                 <div
                     className={Classes.POPOVER_TRANSITION_CONTAINER}
-                    // We need to attach a ref that notifies both react-popper and our Popover component about the DOM
-                    // element inside the Overlay2. We cannot re-use `PopperChildrenProps.ref` because Overlay2 only
-                    // accepts a ref object (not a callback) due to a CSSTransition API limitation.
-                    // N.B. react-popper has a wide type for this ref, but we can narrow it based on the source,
-                    // see https://github.com/floating-ui/react-popper/blob/beac280d61082852c4efc302be902911ce2d424c/src/Popper.js#L94
-                    ref={mergeRefs(popperProps.ref as React.RefCallback<HTMLElement>, this.transitionContainerElement)}
-                    style={popperProps.style}
+                    ref={mergeRefs(
+                        floatingData.floatingRef as React.RefCallback<HTMLElement>,
+                        this.popoverRef,
+                        this.transitionContainerElement,
+                    )}
+                    style={floatingData.floatingStyles}
                 >
                     <ResizeSensor onResize={this.reposition}>
                         <div
                             className={popoverClasses}
                             style={{ transformOrigin }}
-                            ref={this.popoverRef}
                             {...popoverHandlers}
                         >
                             {this.isArrowEnabled() && (
-                                <PopoverArrow arrowProps={popperProps.arrowProps} placement={popperProps.placement} />
+                                <PopoverArrow
+                                    arrowProps={{ ref: floatingData.arrowRef, style: arrowStyles }}
+                                    placement={floatingData.placement}
+                                />
                             )}
                             <div className={Classes.POPOVER_CONTENT}>{this.props.content}</div>
                         </div>
@@ -476,66 +550,84 @@ export class Popover<
         );
     };
 
-    private getPopperModifiers(): ReadonlyArray<Modifier<any>> {
-        const { matchTargetWidth, modifiers, modifiersCustom } = this.props;
-        const popperModifiers: Array<Modifier<any>> = [
-            {
-                enabled: this.isArrowEnabled(),
-                name: "arrow",
-                ...modifiers?.arrow,
-            },
-            {
-                name: "computeStyles",
-                ...modifiers?.computeStyles,
-                options: {
-                    adaptive: true,
-                    // We disable the built-in gpuAcceleration so that
-                    // Popper.js will return us easy to interpolate values
-                    // (top, left instead of transform: translate3d)
-                    // We'll then use these values to generate the needed
-                    // css transform values blended with the react-spring values
-                    gpuAcceleration: false,
-                    ...modifiers?.computeStyles?.options,
-                },
-            },
-            {
-                enabled: this.isArrowEnabled(),
-                name: "offset",
-                ...modifiers?.offset,
-                options: {
-                    offset: [0, POPOVER_ARROW_SVG_SIZE / 2],
-                    ...modifiers?.offset?.options,
-                },
-            },
-            {
-                name: "flip",
-                ...modifiers?.flip,
-                options: {
-                    boundary: this.props.boundary,
-                    rootBoundary: this.props.rootBoundary,
-                    ...modifiers?.flip?.options,
-                },
-            },
-            {
-                name: "preventOverflow",
-                ...modifiers?.preventOverflow,
-                options: {
-                    boundary: this.props.boundary,
-                    rootBoundary: this.props.rootBoundary,
-                    ...modifiers?.preventOverflow?.options,
-                },
-            },
-        ];
+    /**
+     * Build the floating-ui middleware array based on Popover props and legacy modifier overrides.
+     * Arrow and hide middleware are added by the PopoverFloating bridge component.
+     */
+    private getFloatingMiddleware(): Middleware[] {
+        const { matchTargetWidth, modifiers, boundary = "clippingParents", rootBoundary } = this.props;
+        const middlewares: Middleware[] = [];
+        const floatingBoundary = boundary === "clippingParents" ? ("clippingAncestors" as const) : boundary;
 
+        // Offset (replaces popper 'offset' modifier)
+        const isOffsetEnabled = modifiers?.offset?.enabled ?? this.isArrowEnabled();
+        if (isOffsetEnabled) {
+            const userOffset = modifiers?.offset?.options?.offset;
+            if (Array.isArray(userOffset)) {
+                middlewares.push(
+                    offset({
+                        crossAxis: userOffset[0] ?? 0,
+                        mainAxis: userOffset[1] ?? (this.isArrowEnabled() ? POPOVER_ARROW_SVG_SIZE / 2 : 0),
+                    }),
+                );
+            } else {
+                middlewares.push(offset({ mainAxis: this.isArrowEnabled() ? POPOVER_ARROW_SVG_SIZE / 2 : 0 }));
+            }
+        }
+
+        // Flip or AutoPlacement
+        const floatingPlacement = this.getFloatingPlacement();
+        if (floatingPlacement === undefined) {
+            // 'auto' placements use autoPlacement middleware
+            middlewares.push(autoPlacement({ boundary: floatingBoundary, rootBoundary }));
+        } else if (modifiers?.flip?.enabled !== false) {
+            const flipOpts = modifiers?.flip?.options;
+            middlewares.push(
+                flip({
+                    boundary: flipOpts?.boundary ? convertBoundary(flipOpts.boundary) : floatingBoundary,
+                    rootBoundary: flipOpts?.rootBoundary ?? rootBoundary,
+                    padding: flipOpts?.padding,
+                    fallbackPlacements: flipOpts?.fallbackPlacements,
+                }),
+            );
+        }
+
+        // Shift (replaces popper 'preventOverflow' modifier)
+        if (modifiers?.preventOverflow?.enabled !== false) {
+            const shiftOpts = modifiers?.preventOverflow?.options;
+            middlewares.push(
+                shift({
+                    boundary: shiftOpts?.boundary ? convertBoundary(shiftOpts.boundary) : floatingBoundary,
+                    rootBoundary: shiftOpts?.rootBoundary ?? rootBoundary,
+                    padding: shiftOpts?.padding,
+                }),
+            );
+        }
+
+        // Size (match target width — replaces the custom matchReferenceWidth popper modifier)
         if (matchTargetWidth) {
-            popperModifiers.push(matchReferenceWidthModifier);
+            middlewares.push(
+                size({
+                    apply: ({ rects, elements }) => {
+                        elements.floating.style.width = `${rects.reference.width}px`;
+                    },
+                }),
+            );
         }
 
-        if (modifiersCustom !== undefined) {
-            popperModifiers.push(...modifiersCustom);
-        }
+        // Note: arrow and hide middleware are appended by PopoverFloating
 
-        return popperModifiers;
+        return middlewares;
+    }
+
+    /** Convert the placement/position props to a floating-ui placement, or undefined for 'auto'. */
+    private getFloatingPlacement(): FloatingPlacement | undefined {
+        const { placement, position = "auto" } = this.props;
+        const resolved = placement ?? positionToPlacement(position);
+        if (resolved === "auto" || resolved === "auto-start" || resolved === "auto-end") {
+            return undefined;
+        }
+        return resolved as FloatingPlacement;
     }
 
     private handleTargetFocus = (e: React.FocusEvent<HTMLElement>) => {
@@ -725,6 +817,16 @@ function isEscapeKeypressEvent(e?: Event) {
     return e instanceof KeyboardEvent && e.key === "Escape";
 }
 
-function noop() {
-    // no-op
+function convertBoundary(boundary: any): any {
+    return boundary === "clippingParents" ? "clippingAncestors" : boundary;
+}
+
+function cssPropertyToString(value: string | number | undefined): string {
+    if (value === "") {
+        return value;
+    }
+    if (value == null || isNaN(Number(value))) {
+        return "";
+    }
+    return `${value}px`;
 }

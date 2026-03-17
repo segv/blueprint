@@ -57,7 +57,7 @@ export class Hotkeys extends AbstractPureComponent<HotkeysProps> {
             return null;
         }
 
-        const hotkeys = Children.map(this.props.children, (child: React.ReactElement<HotkeyProps>) => child.props);
+        const hotkeys = Children.map(this.props.children, child => (child as React.ReactElement<HotkeyProps>).props);
 
         // sort by group label alphabetically, prioritize globals
         hotkeys.sort((a, b) => {

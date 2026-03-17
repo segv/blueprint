@@ -14,11 +14,9 @@
  * limitations under the License.
  */
 
-import type { Placement } from "@popperjs/core";
-import type { PopperArrowProps } from "react-popper";
-
 import { Classes, DISPLAYNAME_PREFIX } from "../../common";
 
+import type { Placement } from "./popoverSharedProps";
 import { getBasePlacement } from "./popperUtils";
 
 // these paths come from the Core Kit Sketch file
@@ -74,7 +72,7 @@ function getArrowReferenceOffsetStyle(placement: Placement) {
 }
 
 export interface PopoverArrowProps {
-    arrowProps: PopperArrowProps;
+    arrowProps: { ref: React.Ref<any>; style: React.CSSProperties };
     placement: Placement;
 }
 

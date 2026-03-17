@@ -101,11 +101,12 @@ export const PopoverTarget = forwardRef<HTMLElement, PopoverTargetProps>((props,
             return null;
         }
 
-        const clonedTarget = cloneElement(childTarget, {
+        const childTargetProps_: Record<string, unknown> = childTarget.props as Record<string, unknown>;
+        const clonedTarget = cloneElement(childTarget as React.ReactElement<Record<string, unknown>>, {
             ...childTargetProps,
-            className: classNames(childTarget.props.className, targetModifierClasses),
-            disabled: (isOpen && isTooltipElement(childTarget)) || childTarget.props.disabled,
-            tabIndex: childTarget.props.tabIndex ?? targetTabIndex,
+            className: classNames(childTargetProps_.className as string, targetModifierClasses),
+            disabled: (isOpen && isTooltipElement(childTarget)) || childTargetProps_.disabled,
+            tabIndex: childTargetProps_.tabIndex ?? targetTabIndex,
         });
         const wrappedTarget = createElement(
             tagName,

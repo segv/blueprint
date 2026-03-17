@@ -19,7 +19,7 @@ import { useEffect, useRef } from "react";
 /** React hook which tracks the previous state of a given value. */
 export function usePrevious<T>(value: T) {
     // create a new reference
-    const ref = useRef<T>();
+    const ref = useRef<T | undefined>(undefined);
 
     // store current value in ref
     useEffect(() => {

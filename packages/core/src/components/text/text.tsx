@@ -55,7 +55,7 @@ export interface TextProps
  */
 export const Text: React.FC<TextProps> = forwardRef<HTMLElement, TextProps>(
     ({ children, tagName = "div", title, className, ellipsize = false, ...htmlProps }, forwardedRef) => {
-        const contentMeasuringRef = useRef<HTMLElement>();
+        const contentMeasuringRef = useRef<HTMLElement | null>(null);
         const textRef = useMemo(() => mergeRefs(contentMeasuringRef, forwardedRef), [forwardedRef]);
         const [textContent, setTextContent] = useState<string>("");
         const [isContentOverflowing, setIsContentOverflowing] = useState<boolean>();

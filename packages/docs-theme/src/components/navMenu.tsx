@@ -42,14 +42,14 @@ export const NavMenu: React.FC<NavMenuProps> = props => {
             "docs-nav-expanded": isExpanded,
             [Classes.ACTIVE]: isActive,
         });
-        const item = renderNavMenuItem({
+        const item: React.ReactElement = renderNavMenuItem({
             className: itemClasses,
             href: "#" + section.route,
             isActive,
             isExpanded,
             onClick: () => props.onItemClick(section.route),
             section,
-        });
+        }) as React.ReactElement;
         return (
             <li key={section.route}>
                 {item}

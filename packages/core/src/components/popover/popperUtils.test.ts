@@ -14,11 +14,11 @@
  * limitations under the License.
  */
 
-import type { BasePlacement } from "@popperjs/core";
-
 import { describe, expect, it } from "@blueprintjs/test-commons/vitest";
 
 import { getAlignment, getOppositePlacement } from "./popperUtils";
+
+type BasePlacement = "top" | "bottom" | "left" | "right";
 
 describe("Popper utils", () => {
     it("getOppositePlacement returns opposite", () => {

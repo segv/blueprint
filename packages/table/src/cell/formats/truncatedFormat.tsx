@@ -179,7 +179,9 @@ export class TruncatedFormat extends PureComponent<TruncatedFormatProps, Truncat
 
     private contentDiv: HTMLDivElement | null | undefined;
 
-    private handleContentDivRef = (ref: HTMLDivElement | null) => (this.contentDiv = ref);
+    private handleContentDivRef = (ref: HTMLDivElement | null) => {
+        this.contentDiv = ref;
+    };
 
     public componentDidMount() {
         this.setTruncationState();

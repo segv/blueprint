@@ -218,27 +218,27 @@ export class Table extends AbstractComponent<TableProps, TableState, TableSnapsh
     private resizeSensorDetach?: () => void;
 
     private refHandlers = {
-        cellContainer: (ref: HTMLElement | null) => (this.cellContainerElement = ref),
+        cellContainer: (ref: HTMLElement | null) => { this.cellContainerElement = ref; },
         columnHeader: (ref: HTMLElement | null) => {
             if (ref != null) {
                 this.columnHeaderHeight = Math.max(ref.clientHeight, Grid.MIN_COLUMN_HEADER_HEIGHT);
             }
         },
-        quadrantStack: (ref: TableQuadrantStack) => (this.quadrantStackInstance = ref),
-        rootTable: (ref: HTMLElement | null) => (this.rootTableElement = ref),
+        quadrantStack: (ref: TableQuadrantStack | null) => { this.quadrantStackInstance = ref; },
+        rootTable: (ref: HTMLElement | null) => { this.rootTableElement = ref; },
         rowHeader: (ref: HTMLElement | null) => {
             if (ref != null) {
                 this.rowHeaderWidth = ref.clientWidth;
             }
         },
-        scrollContainer: (ref: HTMLElement | null) => (this.scrollContainerElement = ref),
+        scrollContainer: (ref: HTMLElement | null) => { this.scrollContainerElement = ref; },
     };
 
     private cellContainerElement?: HTMLElement | null;
 
     private columnHeaderHeight = Grid.MIN_COLUMN_HEADER_HEIGHT;
 
-    private quadrantStackInstance?: TableQuadrantStack;
+    private quadrantStackInstance?: TableQuadrantStack | null;
 
     private rootTableElement?: HTMLElement | null;
 
@@ -400,7 +400,7 @@ export class Table extends AbstractComponent<TableProps, TableState, TableSnapsh
             viewportRect,
         } = this.state;
 
-        if (viewportRect === undefined || this.grid === null || this.quadrantStackInstance === undefined) {
+        if (viewportRect === undefined || this.grid === null || this.quadrantStackInstance == null) {
             return;
         }
 
@@ -450,7 +450,7 @@ export class Table extends AbstractComponent<TableProps, TableState, TableSnapsh
         }
         const { viewportRect } = this.state;
 
-        if (viewportRect === undefined || this.grid === null || this.quadrantStackInstance === undefined) {
+        if (viewportRect === undefined || this.grid === null || this.quadrantStackInstance == null) {
             return;
         }
 

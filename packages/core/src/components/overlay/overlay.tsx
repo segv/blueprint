@@ -218,8 +218,8 @@ export class Overlay extends AbstractPureComponent<OverlayProps, OverlayState> {
         const tabIndex = this.props.enforceFocus || this.props.autoFocus ? 0 : undefined;
         const decoratedChild =
             typeof child === "object" ? (
-                cloneElement(child as React.ReactElement, {
-                    className: classNames((child as React.ReactElement).props.className, Classes.OVERLAY_CONTENT),
+                cloneElement(child as React.ReactElement<{ className?: string; tabIndex?: number }>, {
+                    className: classNames((child as React.ReactElement<{ className?: string }>).props.className, Classes.OVERLAY_CONTENT),
                     tabIndex,
                 })
             ) : (

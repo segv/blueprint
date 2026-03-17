@@ -15,24 +15,22 @@
  */
 
 /**
- * @fileoverview custom Popper.js modifiers
- * @see https://popper.js.org/docs/v2/modifiers/#custom-modifiers
+ * @fileoverview custom Popper.js modifiers (legacy, no longer used internally)
+ * @deprecated Use floating-ui's size middleware instead.
  */
-
-import type { Modifier } from "@popperjs/core";
 
 /* eslint-disable sort-keys */
 
 // adapted from https://popper.js.org/docs/v2/modifiers/community-modifiers/
-export const matchReferenceWidthModifier: Modifier<"matchReferenceWidth", any> = {
+export const matchReferenceWidthModifier = {
     enabled: true,
     name: "matchReferenceWidth",
     phase: "beforeWrite",
     requires: ["computeStyles"],
-    fn: ({ state }) => {
+    fn: ({ state }: { state: any }) => {
         state.styles.popper.width = `${state.rects.reference.width}px`;
     },
-    effect: ({ state }) => {
+    effect: ({ state }: { state: any }) => {
         const referenceWidth = state.elements.reference.getBoundingClientRect().width;
         state.elements.popper.style.width = `${referenceWidth}px`;
     },

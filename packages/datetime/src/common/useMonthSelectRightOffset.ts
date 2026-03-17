@@ -24,8 +24,8 @@ import { DatePickerUtils } from "../components/date-picker/datePickerUtils";
 import { Classes } from ".";
 
 export function useMonthSelectRightOffset(
-    monthSelectElement: RefObject<HTMLSelectElement>,
-    containerElement: RefObject<HTMLElement>,
+    monthSelectElement: RefObject<HTMLSelectElement | null>,
+    containerElement: RefObject<HTMLElement | null>,
     displayedMonthText: string,
 ): number {
     const [monthRightOffset, setMonthRightOffset] = useState<number>(0);

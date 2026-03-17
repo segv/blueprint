@@ -182,7 +182,7 @@ export class QueryList<T> extends AbstractComponent<QueryListProps<T>, QueryList
     private listId: string;
 
     private refHandlers = {
-        itemsParent: (ref: HTMLElement | null) => (this.itemsParentRef = ref),
+        itemsParent: (ref: HTMLElement | null) => { this.itemsParentRef = ref; },
     };
 
     /**

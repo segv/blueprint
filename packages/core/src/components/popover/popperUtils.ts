@@ -14,9 +14,27 @@
  * limitations under the License.
  */
 
-import type { BasePlacement, Placement } from "@popperjs/core";
+import type { Placement } from "./popoverSharedProps";
 
-export { placements as PopperPlacements } from "@popperjs/core";
+type BasePlacement = "top" | "bottom" | "left" | "right";
+
+export const PopperPlacements: readonly Placement[] = [
+    "auto",
+    "auto-start",
+    "auto-end",
+    "top",
+    "top-start",
+    "top-end",
+    "bottom",
+    "bottom-start",
+    "bottom-end",
+    "right",
+    "right-start",
+    "right-end",
+    "left",
+    "left-start",
+    "left-end",
+];
 
 // Popper placement utils
 // ======================
